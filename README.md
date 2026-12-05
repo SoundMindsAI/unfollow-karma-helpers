@@ -1,6 +1,6 @@
 # Unfollow Karma helpers
 
-Unfollow Karma is a Grok Bot template that checks, once a day, who unfollowed your X account and sends you a tap link for each person you still follow, so you can unfollow them back yourself. The files in this repository are the helper scripts that template installs into your bot's folder. They do the counting, the logs, and the wording of the daily message.
+Unfollow Karma is a Grok Bot template that checks, once a day, who unfollowed your X account and sends you a tap link for each person you still follow, so you can unfollow them back yourself. The files in this repository are the helper scripts that version 1.5 of that template installs into your bot's folder. They do the counting, the logs, and the wording of the daily message.
 
 The official way to get Unfollow Karma is to import the template from SoundMinds. The live page is [How can my Grok Bot catch the people who unfollowed me?](https://www.soundminds.ai/faq/grok-bot-catch-unfollowers), and the template itself is [Unfollow Karma on Grok Bot](https://x.ai/bot/wHS8bAI8J_deqTwexutaz). Please get it from there, not by copying these files by hand.
 
@@ -21,25 +21,27 @@ These scripts make no network calls and never post to X. They never follow, unfo
 
 ## How setup installs them, and how a daily run works
 
-The Unfollow Karma template's setup does not pull from a branch such as `main`. It pins one commit, identified by a 40-character checksum, and downloads each file from a raw GitHub address of this form:
+Version 1.5 of the Unfollow Karma template does not pull these files from a branch such as `main`. Its setup pins one commit, identified by a 40-character checksum, and downloads each file from a raw GitHub address of this form:
 
 `https://raw.githubusercontent.com/SoundMindsAI/unfollow-karma-helpers/<commit>/v1.5/helpers/<filename>`
 
-It downloads every file into a temporary folder first, then checks the size and an md5 checksum of each file against a table in the template. Only if every file matches does it move them into the bot's folder, all at once. If anything is off, setup prints one line that starts with `ERROR` and a short name, and it installs nothing. An existing `watch.json` is left as it is.
+It downloads each file into a temporary folder and, right after each download, checks that file's size and md5 checksum against a table in the template, before it starts the next file. Only if every file matches does it then move them into the bot's folder, one by one. If a later move fails, the old files are put back when that is possible. If anything is off, setup prints one line that starts with `ERROR` and a short name, and it installs nothing. An existing `watch.json` is left as it is.
 
 The error names you may see are `not-pinned`, `no-files`, `dest-is-link`, `target-is-dir`, `bad-redirect`, `http-404` (or another `http-` code), `timeout`, `network`, `truncated`, `size-mismatch`, `md5-mismatch`, `install-failed`, and `unexpected`. If a later step fails after some old files were already moved aside, and those files cannot be put back, the previous copies are left in a `.fetch-backup-` folder in the bot's directory, and the error line includes the name of that folder.
 
-This is the path from template setup, through the download and the checks, to a daily run that hands you tap links. Each box that starts with "Stop" is a named error. A stop before the install step leaves your bot's folder as it was.
+This is the path from version 1.5 of the template's setup, through the download and the checks, to a daily run that hands you tap links. Each box that starts with "Stop" is a named error. A stop before the install step leaves your bot's folder as it was.
 
 ```mermaid
 flowchart TD
-  startNode["Template setup writes the fetch script into the bot's folder"] --> pin{"Is the pinned commit a 40-character checksum, not a branch name?"}
+  startNode["Version 1.5 template setup writes the fetch script into the bot's folder"] --> pin{"Is the pinned commit a 40-character checksum, not a branch name?"}
   pin -->|"No"| e1["Stop: ERROR not-pinned"]
   pin -->|"Yes"| dest{"Is the install folder a link, a helper name already a folder, or the file table empty?"}
   dest -->|"Install folder is a link"| e2["Stop: ERROR dest-is-link"]
   dest -->|"A folder is in the way"| e3["Stop: ERROR target-is-dir"]
   dest -->|"No files in the table"| e4["Stop: ERROR no-files"]
-  dest -->|"No"| dl["Download every helper file into a temporary folder, pinned to that commit"]
+  dest -->|"No"| useDest["Create the install folder and a temporary folder inside it"]
+  useDest -->|"Cannot use the install folder"| e11["Stop: ERROR install-failed. Before a download this means the folder could not be used. During install, old files are put back, or left in a backup folder."]
+  useDest -->|"Yes"| dl["Download each helper file into a temporary folder, pinned to that commit, and check it before the next one"]
   dl --> host{"Does every file come from raw.githubusercontent.com over https, and arrive in full?"}
   host -->|"Wrong host or not https"| e5["Stop: ERROR bad-redirect"]
   host -->|"Missing or refused"| e6["Stop: ERROR http-404, or another http code"]
@@ -48,8 +50,8 @@ flowchart TD
   host -->|"Yes"| chk{"Does every file's size and md5 match the table?"}
   chk -->|"Wrong size"| e8["Stop: ERROR size-mismatch"]
   chk -->|"Checksum differs"| e10["Stop: ERROR md5-mismatch"]
-  chk -->|"Yes, every file matches"| inst["Install the files all at once. An existing watch list is left as it is."]
-  inst -->|"A later step cannot finish"| e11["Stop: ERROR install-failed. Old files are put back, or left in a backup folder."]
+  chk -->|"Yes, every file matches"| inst["Install the files one by one. An existing watch list is left as it is."]
+  inst -->|"A later step cannot finish"| e11
   inst -->|"Success"| ok["Print all ok"]
   ok --> daily["Daily run: the Grok Bot reads your followers and following lists through the connected X plugin"]
   daily --> pages["pages.py saves each page and builds today's snapshot"]
@@ -58,11 +60,11 @@ flowchart TD
   msg --> you["You get the message and decide who to unfollow. The bot never unfollows anyone itself."]
 ```
 
-On any of those `ERROR` stops, the temporary folder is removed and the bot's folder is left as it was. A later failure during install is `install-failed`: old files are put back if possible, or left in the `.fetch-backup-` folder. An unexpected failure prints `ERROR unexpected` and also installs nothing.
+On any of those `ERROR` stops, the temporary folder is removed and the bot's folder is left as it was. `install-failed` can fire before any download, if the install folder or the backup folder cannot be created, or later during install. When it fires during install, old files are put back if possible, or left in the `.fetch-backup-` folder. An unexpected failure prints `ERROR unexpected` and also installs nothing.
 
 ## Check the files yourself
 
-The checksums we expect are in three places: the table below, the "Current versions" table in the template's `unfollow-karma-helpers` skill, and the `FILES` table inside the template's `fetch_helpers.py` file. Use the 40-character commit the template pins. That value is listed as "Pinned commit" in the skill. Never use a branch name.
+The checksums we expect are in three places: the table below, the "Current versions" table in version 1.5 of the template's `unfollow-karma-helpers` skill, and the `FILES` table inside that template's `fetch_helpers.py` file. Use the 40-character commit version 1.5 of the template pins. That value is listed as "Pinned commit" in the skill. Never use a branch name.
 
 ```bash
 SHA=PASTE_THE_40_CHARACTER_PINNED_COMMIT
@@ -75,6 +77,8 @@ do
   md5sum "$f"
 done
 ```
+
+This snippet uses `md5sum`, which Linux ships. On macOS, use `md5 -r` in place of `md5sum`.
 
 Each size and checksum should match this table, which is the v1.5 helpers as they stand in this repository:
 
@@ -89,7 +93,7 @@ Each size and checksum should match this table, which is the v1.5 helpers as the
 | `watch.py` | 5925 | `58445b1c0305897f4ac2161b6761d7e4` |
 | `watch.json` | 235 | `0c2a37796907daddb6688cda7af7ddda` |
 
-If you prefer to clone the repository, check out that same commit and run `md5sum v1.5/helpers/*` there. The numbers should be the same.
+If you prefer to clone the repository, check out that same commit and run `md5sum v1.5/helpers/*` there, or `md5 -r v1.5/helpers/*` on macOS. The numbers should be the same.
 
 ## What the helpers touch, and what they do not
 
@@ -103,7 +107,7 @@ Accounts that need more than about 180 pages in total use `gen.py` to spread the
 
 ## Why the helpers live in their own repository
 
-The tool that publishes a Grok Bot template has a size cap on each call. We have seen a pack of 62,599 bytes accepted and a pack of 123,401 bytes, with these helper files written out in full inside the template, rejected as "This CreateBotShareJson call is too large." So the template stays small, and setup fetches the readable helper files from this repository at one pinned commit.
+The tool that publishes a Grok Bot template has a size cap on each call. We have seen a pack of 62,599 bytes accepted and a pack of 123,401 bytes, with these helper files written out in full inside the template, rejected as "This CreateBotShareJson call is too large." So version 1.5 of the template stays small, and its setup fetches the readable helper files from this repository at one pinned commit.
 
 ## Issues and license
 
