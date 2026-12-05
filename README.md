@@ -2,7 +2,7 @@
 
 Unfollow Karma is a Grok Bot template that checks, once a day, who unfollowed your X account and sends you a tap link for each person you still follow, so you can unfollow them back yourself. The files in this repository are the helper scripts that version 1.5 of that template installs into your bot's folder. They do the counting, the logs, and the wording of the daily message.
 
-The official way to get Unfollow Karma is to import the template from SoundMinds. The live page is [How can my Grok Bot catch the people who unfollowed me?](https://www.soundminds.ai/faq/grok-bot-catch-unfollowers), and the template itself is [Unfollow Karma on Grok Bot](https://x.ai/bot/wHS8bAI8J_deqTwexutaz). Until version 1.5 is published there, importing the template gives you version 1.4. Please get it from there, not by copying these files by hand.
+The official way to get Unfollow Karma is to import the template from SoundMinds. The live page is [How can my Grok Bot catch the people who unfollowed me?](https://www.soundminds.ai/faq/grok-bot-catch-unfollowers), and the template itself is [Unfollow Karma on Grok Bot](https://x.ai/bot/wHS8bAI8J_deqTwexutaz). Please get it from there, not by copying these files by hand.
 
 ## The eight files
 
