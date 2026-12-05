@@ -25,7 +25,7 @@ Version 1.5 of the Unfollow Karma template does not pull these files from a bran
 
 `https://raw.githubusercontent.com/SoundMindsAI/unfollow-karma-helpers/<commit>/v1.5/helpers/<filename>`
 
-It downloads each file into a temporary folder and, right after each download, checks that file's size and md5 checksum against a table in the template, before it starts the next file. Only if every file matches does it then move them into the bot's folder, one by one. If a later move fails, the old files are put back when that is possible. If anything is off, setup prints one line that starts with `ERROR` and a short name, and it installs nothing. An existing `watch.json` is left as it is.
+It downloads each file into a temporary folder and, right after each download, checks that file's size and md5 checksum against a table in the template, before it starts the next file. Only if every file matches does it then move them into the bot's folder, one by one. If anything is off, setup prints one line that starts with `ERROR` and a short name. A stop before the move installs nothing, and if a move fails partway, the old files are put back when that is possible. An existing `watch.json` is left as it is.
 
 The error names you may see are `not-pinned`, `no-files`, `dest-is-link`, `target-is-dir`, `bad-redirect`, `http-404` (or another `http-` code), `timeout`, `network`, `truncated`, `size-mismatch`, `md5-mismatch`, `install-failed`, and `unexpected`. If a later step fails after some old files were already moved aside, and those files cannot be put back, the previous copies are left in a `.fetch-backup-` folder in the bot's directory, and the error line includes the name of that folder.
 
@@ -41,7 +41,7 @@ flowchart TD
   dest -->|"No files in the table"| e4["Stop: ERROR no-files"]
   dest -->|"No"| useDest["Create the install folder and a temporary folder inside it"]
   useDest -->|"Cannot use the install folder"| e11["Stop: ERROR install-failed. Before a download this means the folder could not be used. During install, old files are put back, or left in a backup folder."]
-  useDest -->|"Yes"| dl["Download each helper file into a temporary folder, pinned to that commit, and check it before the next one"]
+  useDest -->|"Folder is ready"| dl["Download each helper file into a temporary folder, pinned to that commit, and check it before the next one"]
   dl --> host{"Does every file come from raw.githubusercontent.com over https, and arrive in full?"}
   host -->|"Wrong host or not https"| e5["Stop: ERROR bad-redirect"]
   host -->|"Missing or refused"| e6["Stop: ERROR http-404, or another http code"]
@@ -60,11 +60,11 @@ flowchart TD
   msg --> you["You get the message and decide who to unfollow. The bot never unfollows anyone itself."]
 ```
 
-On any of those `ERROR` stops, the temporary folder is removed and the bot's folder is left as it was. `install-failed` can fire before any download, if the install folder or the backup folder cannot be created, or later during install. When it fires during install, old files are put back if possible, or left in the `.fetch-backup-` folder. An unexpected failure prints `ERROR unexpected` and also installs nothing.
+On a stop before install, the temporary folder is removed and the bot's folder is left as it was. `install-failed` can fire before any download, if the install folder or the backup folder cannot be created, or later during install. When it fires during install, old files are put back if possible, or left in the `.fetch-backup-` folder. An unexpected failure prints `ERROR unexpected` and also installs nothing.
 
 ## Check the files yourself
 
-The checksums we expect are in three places: the table below, the "Current versions" table in version 1.5 of the template's `unfollow-karma-helpers` skill, and the `FILES` table inside that template's `fetch_helpers.py` file. Use the 40-character commit version 1.5 of the template pins. That value is listed as "Pinned commit" in the skill. Never use a branch name.
+The checksums we expect are in three places: the table below, the "Current versions" table in version 1.5 of the template's `unfollow-karma-helpers` skill, and the `FILES` table inside that template's `fetch_helpers.py` file. Use the 40-character commit that version 1.5 of the template pins. That value is listed as "Pinned commit" in the skill. Never use a branch name.
 
 ```bash
 SHA=PASTE_THE_40_CHARACTER_PINNED_COMMIT
@@ -78,7 +78,7 @@ do
 done
 ```
 
-This snippet uses `md5sum`, which Linux ships. On macOS, use `md5 -r` in place of `md5sum`.
+This snippet uses `md5sum`, which comes with Linux. On macOS, use `md5 -r` in place of `md5sum`.
 
 Each size and checksum should match this table, which is the v1.5 helpers as they stand in this repository:
 
