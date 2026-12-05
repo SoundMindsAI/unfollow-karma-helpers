@@ -10,7 +10,7 @@ Version 1.5 of the helpers lives in [`v1.5/helpers/`](v1.5/helpers/). Each file 
 
 - `common.py` (3,980 bytes): shared time handling in Eastern Time, snapshot loading, and writing JSON files safely.
 - `pages.py` (12,339 bytes): saves follower and following pages to files and builds today's snapshot from them.
-- `daily.py` (35,931 bytes): runs the daily check: it validates the snapshot, works out who left and who is new, writes the logs, and builds the message.
+- `daily.py` (35,931 bytes): runs the daily check. It validates the snapshot, works out who left and who is new, writes the logs, and builds the message.
 - `gen.py` (30,519 bytes): spreads a full check over several runs for accounts that are too large to finish in one day.
 - `new_follows.py` (5,192 bytes): finds new follows, ranks them by their followers-to-following ratio, and records the first time they were noticed.
 - `quick_unfollow.py` (9,103 bytes): flags people who unfollowed you within 7 days of you following them back.
